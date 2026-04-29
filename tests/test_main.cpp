@@ -2,6 +2,10 @@
 #include <QtTest>
 #include <QApplication>
 #include "test_database.cpp"
+#include "test_user.cpp"
+#include "test_product.cpp"
+#include "test_order.cpp"
+#include "test_category.cpp"
 
 int main(int argc, char *argv[])
 {
@@ -10,6 +14,22 @@ int main(int argc, char *argv[])
     {
         TestDatabase t1;
         status |= QTest::qExec(&t1, argc, argv);
+    }
+    {
+        TestUser t2;
+        status |= QTest::qExec(&t2, argc, argv);
+    }
+    {
+        TestProduct t3;
+        status |= QTest::qExec(&t3, argc, argv);
+    }
+    {
+        TestOrder t4;
+        status |= QTest::qExec(&t4, argc, argv);
+    }
+    {
+        TestCategory t5;
+        status |= QTest::qExec(&t5, argc, argv);
     }
     return status;
 }
