@@ -4,13 +4,17 @@
 #include "dal/product_repo.h"
 #include "dal/category_repo.h"
 #include "dal/order_repo.h"
+#include "dal/seed_data.h"
 #include "domain/order_manager.h"
 #include "ui/login_dialog.h"
+#include "ui/customer_window.h"
+#include "ui/admin_window.h"
 #include <QMessageBox>
 
 int main(int argc, char *argv[])
 {
     QApplication app(argc, argv);
+    app.setApplicationName("订货系统");
 
     DatabaseManager dm("order_system.db");
     if (!dm.open()) {
@@ -24,19 +28,23 @@ int main(int argc, char *argv[])
     OrderRepo    orderRepo(dm.database());
     OrderManager orderManager(orderRepo, productRepo);
 
+    SeedData::populate(userRepo, catRepo, productRepo);
+
     LoginDialog loginDlg(userRepo);
     if (loginDlg.exec() != QDialog::Accepted) return 0;
 
     int userId = loginDlg.loggedInUserId();
     int role = loginDlg.loggedInRole();
 
+    QMainWindow* mainWin = nullptr;
     if (role == 0) {
-        QMessageBox::information(nullptr, "提示",
-                                 QString("客户登录成功 (ID:%1)\n客户功能即将上线").arg(userId));
+        mainWin = new CustomerWindow(userId, productRepo, orderRepo,
+                                     orderManager, userRepo);
     } else {
-        QMessageBox::information(nullptr, "提示",
-                                 QString("管理员登录成功 (ID:%1)\n管理功能即将上线").arg(userId));
+        mainWin = new AdminWindow(productRepo, catRepo, orderRepo, orderManager);
     }
 
-    return 0;
+    mainWin->setAttribute(Qt::WA_DeleteOnClose);
+    mainWin->show();
+    return app.exec();
 }
