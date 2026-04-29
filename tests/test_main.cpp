@@ -6,6 +6,7 @@
 #include "test_product.cpp"
 #include "test_order.cpp"
 #include "test_category.cpp"
+#include "test_order_manager.cpp"
 
 int main(int argc, char *argv[])
 {
@@ -30,6 +31,10 @@ int main(int argc, char *argv[])
     {
         TestCategory t5;
         status |= QTest::qExec(&t5, argc, argv);
+    }
+    {
+        TestOrderManager t6;
+        status |= QTest::qExec(&t6, argc, argv);
     }
     return status;
 }
