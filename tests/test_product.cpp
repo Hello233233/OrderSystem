@@ -50,8 +50,10 @@ void TestProduct::testInsertAndFindById()
 
 void TestProduct::testSearch()
 {
-    repo->insert(Product(0, "无线鼠标", 99.0, 200, "", m_catId));
-    repo->insert(Product(0, "鼠标垫", 29.0, 500, "", m_catId));
+    Product mouse(0, "无线鼠标", 99.0, 200, "", m_catId);
+    repo->insert(mouse);
+    Product pad(0, "鼠标垫", 29.0, 500, "", m_catId);
+    repo->insert(pad);
 
     auto results = repo->search("鼠标");
     QCOMPARE(results.size(), 2);
@@ -93,3 +95,5 @@ void TestProduct::testRemove()
     QVERIFY(repo->remove(p.productId()));
     QVERIFY(!repo->findById(p.productId()).has_value());
 }
+
+#include "test_product.moc"

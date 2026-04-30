@@ -1,0 +1,120 @@
+订货系统 — 领域类图 (Object Model)
+============================================
+
+核心实体：User, Customer, Admin, Product, Category, Order, OrderItem, OrderStatus
+
+一、类层次结构
+────────────────────────────────────────────
+
+  ┌─────────────────────────────────────────┐
+  │              User                       │
+  ├─────────────────────────────────────────┤
+  │  - userId   : int                       │
+  │  - username : string                    │
+  │  - password : string                    │
+  │  - role     : int  (0=客户, 1=管理员)    │
+  ├─────────────────────────────────────────┤
+  │  + login()  : bool                      │
+  │  + logout() : void                      │
+  └────────────┬────────────────────────────┘
+               │
+       ┌───────┴────────┐
+       ▼                ▼
+┌──────────────┐  ┌──────────────┐
+│   Customer   │  │    Admin     │
+├──────────────┤  ├──────────────┤
+│ - address    │  │ - phone      │
+│ - phone      │  │ - department │
+├──────────────┤  ├──────────────┤
+│ + createOrder()  │ + manageProduct()│
+│ + viewOrders()   │ + processOrder() │
+│ + cancelOrder()  │ + viewStock()    │
+└──────┬───────┘  └──────────────┘
+       │
+       │ 1       (一个客户有多个订单)
+       │
+       ▼
+┌──────────────────────────────────────────┐
+│               Order                      │
+├──────────────────────────────────────────┤
+│  - orderId   : int                       │
+│  - orderDate : string (datetime)         │
+│  - status    : OrderStatus (枚举)         │
+│  - total     : float                     │
+│  - items     : vector&lt;OrderItem&gt;         │
+├──────────────────────────────────────────┤
+│  + submit()       : bool                 │
+│  + cancel()       : bool                 │
+│  + updateStatus() : void                 │
+│  + getTotal()     : float                │
+└──────┬───────────────────────────────────┘
+       │ 1
+       │ contains
+       ▼ *
+┌──────────────────────────────────────────┐
+│            OrderItem                     │
+├──────────────────────────────────────────┤
+│  - quantity  : int                       │
+│  - unitPrice : float                     │
+│  - productId : int                       │
+├──────────────────────────────────────────┤
+│  + subtotal() : float  (=qty*unitPrice)  │
+└─────────────────────┬────────────────────┘
+                      │
+                      │ * ───────── 1
+                      ▼
+┌──────────────────────────────────────────┐
+│              Product                     │
+├──────────────────────────────────────────┤
+│  - productId  : int                      │
+│  - name       : string                   │
+│  - price      : float                    │
+│  - stock      : int                      │
+│  - description: string                   │
+│  - categoryId : int (FK→Category)        │
+├──────────────────────────────────────────┤
+│  + add() / remove() / update()           │
+│  + search(keyword) : vector&lt;Product&gt;     │
+└──────────────────┬───────────────────────┘
+                   │
+                   │ * ───────── 1
+                   ▼
+┌──────────────────────────────────────────┐
+│              Category                    │
+├──────────────────────────────────────────┤
+│  - categoryId  : int                     │
+│  - name        : string                  │
+│  - description : string                  │
+├──────────────────────────────────────────┤
+│  + add() / remove() / update()           │
+│  + getAll() : vector&lt;Category&gt;           │
+└──────────────────────────────────────────┘
+
+
+二、枚举类型
+────────────────────────────────────────────
+
+  OrderStatus:
+    PENDING   (待处理)
+    CONFIRMED (已确认)
+    SHIPPED   (已发货)
+    CANCELLED (已取消)
+
+
+三、关联关系汇总
+────────────────────────────────────────────
+
+  1. Customer  1 ── *  Order       (客户拥有多笔订单)
+  2. Order     1 ── *  OrderItem   (订单包含多条明细)
+  3. OrderItem  * ── 1  Product    (明细引用一个商品)
+  4. Product    * ── 1  Category   (商品归属一个分类)
+  5. User       <|──    Customer   (继承)
+  6. User       <|──    Admin      (继承)
+
+
+四、状态流转
+────────────────────────────────────────────
+
+  PENDING ──► CONFIRMED ──► SHIPPED
+     │
+     └──────► CANCELLED  (仅PENDING状态可取消)

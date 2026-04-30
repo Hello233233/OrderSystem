@@ -59,3 +59,5 @@ void TestUser::testDuplicateUsername()
     User u2(0, "dupuser", "222", 0);
     QVERIFY(!repo->insert(u2));
 }
+
+#include "test_user.moc"

@@ -15,6 +15,7 @@ public:
     QString orderDate() const { return m_orderDate; }
     OrderStatus status() const { return m_status; }
     double total() const { return m_total; }
+    std::vector<OrderItem>& items() { return m_items; }
     const std::vector<OrderItem>& items() const { return m_items; }
 
     void setOrderId(int v) { m_orderId = v; }

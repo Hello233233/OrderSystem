@@ -1,0 +1,170 @@
+订货系统 — 架构与数据库设计
+============================================
+
+技术选型：Qt + C++，SQLite 数据库，三层架构
+
+
+一、三层架构
+────────────────────────────────────────────
+
+  ┌──────────────────────────────────┐
+  │  表现层 (Presentation)            │
+  │  Qt Widgets                       │
+  │  CustomerWindow, AdminWindow      │
+  │  LoginDialog, EditProductDialog   │
+  │  只负责输入/展示，不包含业务逻辑    │
+  └─────────────┬────────────────────┘
+                │ 调用
+  ┌─────────────▼────────────────────┐
+  │  业务逻辑层 (Domain)              │
+  │  纯 C++ 类：                      │
+  │  User, Customer, Admin            │
+  │  Product, Category                │
+  │  Order, OrderItem                 │
+  │  OrderManager（订单服务）          │
+  │  可脱离 UI 独立测试               │
+  └─────────────┬────────────────────┘
+                │ 调用
+  ┌─────────────▼────────────────────┐
+  │  数据访问层 (DAL)                 │
+  │  DatabaseManager (连接管理)       │
+  │  UserRepo, ProductRepo            │
+  │  OrderRepo, CategoryRepo          │
+  │  用 QSqlQuery 执行 SQL            │
+  └─────────────┬────────────────────┘
+                │
+  ┌─────────────▼────────────────────┐
+  │  order_system.db (SQLite 单文件)  │
+  └──────────────────────────────────┘
+
+
+二、数据库表设计（4张核心表）
+────────────────────────────────────────────
+
+  1. users（用户表）
+  ┌────────────┬──────────┬──────────────────┐
+  │ 字段       │ 类型     │ 说明             │
+  ├────────────┼──────────┼──────────────────┤
+  │ id         │ INTEGER  │ PK, 自增         │
+  │ username   │ TEXT     │ 用户名, UNIQUE   │
+  │ password   │ TEXT     │ 密码（明文即可）   │
+  │ role       │ INTEGER  │ 0=客户, 1=管理员  │
+  │ address    │ TEXT     │ 地址（客户用）     │
+  │ phone      │ TEXT     │ 电话              │
+  └────────────┴──────────┴──────────────────┘
+
+  2. categories（商品分类表）
+  ┌────────────┬──────────┬──────────────────┐
+  │ 字段       │ 类型     │ 说明             │
+  ├────────────┼──────────┼──────────────────┤
+  │ id         │ INTEGER  │ PK, 自增         │
+  │ name       │ TEXT     │ 分类名称          │
+  │ description│ TEXT     │ 分类描述, 可空    │
+  └────────────┴──────────┴──────────────────┘
+
+  3. products（商品表）
+  ┌────────────┬──────────┬──────────────────┐
+  │ 字段       │ 类型     │ 说明             │
+  ├────────────┼──────────┼──────────────────┤
+  │ id         │ INTEGER  │ PK, 自增         │
+  │ name       │ TEXT     │ 商品名称          │
+  │ price      │ REAL     │ 单价              │
+  │ stock      │ INTEGER  │ 库存数量          │
+  │ description│ TEXT     │ 商品描述, 可空    │
+  │ category_id│ INTEGER  │ FK → categories.id│
+  └────────────┴──────────┴──────────────────┘
+
+  4. orders（订单表）
+  ┌────────────┬──────────┬──────────────────┐
+  │ 字段       │ 类型     │ 说明             │
+  ├────────────┼──────────┼──────────────────┤
+  │ id         │ INTEGER  │ PK, 自增         │
+  │ user_id    │ INTEGER  │ FK → users.id    │
+  │ order_date │ TEXT     │ 下单时间          │
+  │ status     │ INTEGER  │ 0=PENDING        │
+  │            │          │ 1=CONFIRMED      │
+  │            │          │ 2=SHIPPED        │
+  │            │          │ 3=CANCELLED      │
+  │ total      │ REAL     │ 订单总金额        │
+  └────────────┴──────────┴──────────────────┘
+
+  5. order_items（订单明细表）
+  ┌────────────┬──────────┬──────────────────┐
+  │ 字段       │ 类型     │ 说明             │
+  ├────────────┼──────────┼──────────────────┤
+  │ id         │ INTEGER  │ PK, 自增         │
+  │ order_id   │ INTEGER  │ FK → orders.id   │
+  │ product_id │ INTEGER  │ FK → products.id │
+  │ quantity   │ INTEGER  │ 订购数量          │
+  │ unit_price │ REAL     │ 下单时单价（快照） │
+  └────────────┴──────────┴──────────────────┘
+
+
+三、ER 关系速览
+────────────────────────────────────────────
+
+  users  1 ── * orders       (一个用户有多笔订单)
+  orders 1 ── * order_items  (一笔订单有多个明细行)
+  order_items * ── 1 products (每个明细引用一个商品)
+  products * ── 1 categories (每个商品归属一个分类)
+
+
+四、建表 SQL（供参考）
+────────────────────────────────────────────
+
+  CREATE TABLE users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      username TEXT NOT NULL UNIQUE,
+      password TEXT NOT NULL,
+      role INTEGER NOT NULL DEFAULT 0,
+      address TEXT,
+      phone TEXT
+  );
+
+  CREATE TABLE categories (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      description TEXT
+  );
+
+  CREATE TABLE products (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      price REAL NOT NULL,
+      stock INTEGER NOT NULL DEFAULT 0,
+      description TEXT,
+      category_id INTEGER,
+      FOREIGN KEY (category_id) REFERENCES categories(id)
+  );
+
+  CREATE TABLE orders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER NOT NULL,
+      order_date TEXT NOT NULL,
+      status INTEGER NOT NULL DEFAULT 0,
+      total REAL NOT NULL DEFAULT 0.0,
+      FOREIGN KEY (user_id) REFERENCES users(id)
+  );
+
+  CREATE TABLE order_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      order_id INTEGER NOT NULL,
+      product_id INTEGER NOT NULL,
+      quantity INTEGER NOT NULL,
+      unit_price REAL NOT NULL,
+      FOREIGN KEY (order_id) REFERENCES orders(id),
+      FOREIGN KEY (product_id) REFERENCES products(id)
+  );
+
+
+五、SQLite vs SQL Server（你有SS经验，注意这几点）
+────────────────────────────────────────────
+
+  相同：SQL语法一致（SELECT/JOIN/WHERE/GROUP BY）
+        QSqlQuery 参数化查询与 ADO.NET SqlCommand 思路接近
+        事务：BEGIN / COMMIT / ROLLBACK
+
+  不同：SQLite 无需安装服务，单文件 .db 即数据库
+        INTEGER PRIMARY KEY = 自增（不用 IDENTITY）
+        没有存储过程，所有逻辑写在 C++ 业务层
+        并发能力弱，课程单机使用完全不受影响

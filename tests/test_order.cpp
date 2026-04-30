@@ -43,3 +43,5 @@ void TestOrder::testAddItem()
     order.addItem(OrderItem(0, 0, 11, 3, 15.0));
     QCOMPARE(order.items().size(), 2ul);
 }
+
+#include "test_order.moc"

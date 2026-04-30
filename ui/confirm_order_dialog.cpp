@@ -2,6 +2,7 @@
 #include "dal/product_repo.h"
 #include <QVBoxLayout>
 #include <QDialogButtonBox>
+#include <QPushButton>
 #include <QHeaderView>
 
 ConfirmOrderDialog::ConfirmOrderDialog(const std::vector<std::pair<int, int>>& items,

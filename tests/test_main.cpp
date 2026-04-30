@@ -1,6 +1,6 @@
 // tests/test_main.cpp
 #include <QtTest>
-#include <QApplication>
+#include <QCoreApplication>
 #include "test_database.cpp"
 #include "test_user.cpp"
 #include "test_product.cpp"
@@ -10,7 +10,7 @@
 
 int main(int argc, char *argv[])
 {
-    QApplication app(argc, argv);
+    QCoreApplication app(argc, argv);
     int status = 0;
     {
         TestDatabase t1;

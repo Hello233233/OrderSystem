@@ -71,3 +71,5 @@ void TestCategory::testRemove()
     auto found = repo->findById(id);
     QVERIFY(!found.has_value());
 }
+
+#include "test_category.moc"

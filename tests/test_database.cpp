@@ -32,3 +32,5 @@ void TestDatabase::testTablesExist()
         QVERIFY(q.next());
     }
 }
+
+#include "test_database.moc"

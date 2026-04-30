@@ -91,9 +91,14 @@ bool DatabaseManager::createTables()
         );
     )";
 
-    if (!q.exec(sql)) {
-        qCritical() << "Failed to create tables:" << q.lastError().text();
-        return false;
+    const auto statements = sql.split(";", Qt::SkipEmptyParts);
+    for (const auto& stmt : statements) {
+        const auto trimmed = stmt.trimmed();
+        if (trimmed.isEmpty()) continue;
+        if (!q.exec(trimmed)) {
+            qCritical() << "Failed to create tables:" << q.lastError().text();
+            return false;
+        }
     }
     return true;
 }

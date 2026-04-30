@@ -113,3 +113,5 @@ void TestOrderManager::testConfirmAndShip()
 
     QVERIFY(!manager->shipOrder(order->orderId()));
 }
+
+#include "test_order_manager.moc"
